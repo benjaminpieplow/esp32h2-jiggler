@@ -1,5 +1,7 @@
 # esp32h2-jiggler
 
+AI Disclaimer: This project is *hella* vibe-coded. Documentation is mixed, because I find LLMs just too 😀 fucking 🙌🏻 flamboyant 🧑🏻‍🩰 when writing docs, but I am also too lazy to format tables in markdown.
+
 ## Overview
 
 The ESP-Jiggler emulates a PC mouse, and moves the cursor to the left, then to the right, every 3 minutes. You can adjust the distance in `config.h` (hint: this project includes a GitHub build pipeline, so you can fork it, update it, and build your own firmware, without downloading any tools). 
@@ -17,7 +19,7 @@ Before I rant any further, I want to address the elephant in the room: informati
 - Bluetooth is not an implicitly secure protocol. I put in *some* effort to check for common errors (like using static private keys) but I am also quite lazy; notably the project does not encrypt flash so if you lose the ESP32, you have a problem and need to unpair that mouse.
 - If you work somewhere that needs to guard against malicious state actors, this project is **not** for you. Talk to your infosec team and tell them to stop solving a human problem with human measures; they need a technology like [WAVE ID](https://www.rfideas.com/products/readers): proximity-based smart cards that lock their PC when they wander off to the coffee machine, in the same device as the card they need to access the building doors.
 
-This project is designed to run on an ESP32-H2, which can be purchased from AliExpress for a favorably low price. The H2 model was chosen specifically, because it includes a built-in LiPo battery charger and has incredibly low standby power consumption, making it an easy gadget to stuff into a drawer and mostly forget about. This power mode is only leveraged when using the ESP-compiled firmware (the Arduino IDE toolchain does not support it).
+This project is designed to run on an ESP32-H2, which can be purchased from AliExpress for a favorably low price. The H2 model was chosen specifically, because it includes a built-in LiPo battery charger and has incredibly low standby power consumption, making it an easy gadget to stuff into a drawer and mostly forget about. This power mode is only leveraged when using the ESP-compiled firmware (the Arduino IDE toolchain does not support it). I have not tested this yet, as I do not own any precision voltage/current monitoring tools.
 
 ## Behaviour
 
@@ -57,7 +59,7 @@ Tools menu:
 
 ## Flashing the prebuilt binary (no install needed)
 
-`firmware/esp-jiggle-esp32h2.bin` is a merged image (bootloader + partition table + app).
+Download `esp-jiggle-esp32h2.bin` from the [latest release](https://github.com/benjaminpieplow/esp32h2-jiggler/releases/latest). It is a merged image (bootloader + partition table + app). `SHA256SUMS.txt` next to it has the checksum.
 
 1. Open <https://espressif.github.io/esptool-js/> in Chrome or Edge.
 2. Set the baud rate to 460800, click **Connect** and pick the board's COM port. The log shows the detected chip; it must say **ESP32-H2**.
@@ -79,6 +81,19 @@ idf.py -p COMx flash monitor
 
 Timings, pins and connection parameters are in `main/config.h`.
 The pins (BOOT = GPIO9, LED = GPIO8) are the same on the C6 and C3 DevKits. For those chips, only `set-target` changes.
+
+## GitHub build pipeline
+
+`.github/workflows/firmware.yml` builds the ESP-IDF firmware on every push and pull request. The `.bin` is attached to each run as an artifact (Actions tab → the run → *Artifacts*), so a fork can change `main/config.h`, push, and download its own build.
+
+To publish a release, push a version tag:
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The workflow builds the tag and creates a GitHub Release with the merged `.bin` and its checksum. Tags with a hyphen (`v1.1.0-rc1`) become pre-releases. The firmware reports the tag as its app version (`git describe`).
 
 ## Files
 

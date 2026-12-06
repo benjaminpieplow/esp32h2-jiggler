@@ -1,0 +1,70 @@
+name: Firmware
+
+# Every push and pull request builds the firmware and keeps it as a workflow artifact.
+# Pushing a tag like v1.2.0 also publishes a GitHub Release with the binaries attached.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IDF_VERSION: v5.5
+  TARGET: esp32h2
+  BIN_NAME: esp-jiggle-esp32h2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history and tags, so ESP-IDF's `git describe` stamps the real version into the app
+          fetch-depth: 0
+
+      - name: Build with ESP-IDF
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: ${{ env.IDF_VERSION }}
+          target: ${{ env.TARGET }}
+          command: git config --global --add safe.directory "$PWD" && idf.py build merge-bin
+
+      - name: Collect binaries
+        run: |
+          mkdir -p dist
+          # Merged image = bootloader + partition table + app, flashed at 0x0
+          cp build/merged-binary.bin "dist/${BIN_NAME}.bin"
+          cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BIN_NAME }}-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.BIN_NAME }}-${{ github.sha }}
+          path: dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          # Tags like v1.0.0-rc1 or v1.0.0-beta are marked as pre-releases
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          body: |
+            **Flash in the browser:** open https://espressif.github.io/esptool-js/, connect the ESP32-H2,
+            and program `${{ env.BIN_NAME }}.bin` at address `0x0`. Full steps are in the README.
