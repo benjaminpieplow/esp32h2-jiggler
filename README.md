@@ -1,7 +1,23 @@
-# esp-jiggle
+# esp32h2-jiggler
 
-BLE mouse jiggler for the ESP32-H2 (ESP-IDF 5.5, NimBLE).
-Every 3 minutes it moves the cursor 1 count left and then 1 count right in two back-to-back reports. The cursor ends up where it was.
+## Overview
+
+The ESP-Jiggler emulates a PC mouse, and moves the cursor to the left, then to the right, every 3 minutes. You can adjust the distance in `config.h` (hint: this project includes a GitHub build pipeline, so you can fork it, update it, and build your own firmware, without downloading any tools). 
+
+## My whole damn life story
+
+This project solves a simple problem plaguing modern office spaces; a co-worker comes over to your desk and asks a "quick question", you talk for a few minutes and your PC locks. Now you have to remember the password you changed a week ago, and there is yet another context switch before you can get back to work. It's a small inconvenience, and luckily, an esy fix - just move the mouse every few minutes! I noticed the habit building in my co-workers, an obsessive tick to poke their mouse every few minutes to prevent their PC from going to sleep, and I thought, hey - I bet I can automate that.
+
+Here we are 😉
+
+Before I rant any further, I want to address the elephant in the room: information security. These auto-lock policies exist for a reason, so if you are going to tamper with them, make sure you know what you are doing.
+
+- This device effectively creates a "trusted zone" around it. When you are in its proximity, you are solely responsible for locking your PC. You should be doing this already.
+- This device is not intended for use in home-office. It could, *theoretically* be used to keep your PC active while you are faffing off, but that is not its intended purpose; namely the problem it solves (pesky coworkers) does not exist in my Cave of Productivity. If you're going to do it anyways, grab a cheaper ESP and power it over USB.
+- Bluetooth is not an implicitly secure protocol. I put in *some* effort to check for common errors (like using static private keys) but I am also quite lazy; notably the project does not encrypt flash so if you lose the ESP32, you have a problem and need to unpair that mouse.
+- If you work somewhere that needs to guard against malicious state actors, this project is **not** for you. Talk to your infosec team and tell them to stop solving a human problem with human measures; they need a technology like [WAVE ID](https://www.rfideas.com/products/readers): proximity-based smart cards that lock their PC when they wander off to the coffee machine, in the same device as the card they need to access the building doors.
+
+This project is designed to run on an ESP32-H2, which can be purchased from AliExpress for a favorably low price. The H2 model was chosen specifically, because it includes a built-in LiPo battery charger and has incredibly low standby power consumption, making it an easy gadget to stuff into a drawer and mostly forget about. This power mode is only leveraged when using the ESP-compiled firmware (the Arduino IDE toolchain does not support it).
 
 ## Behaviour
 
